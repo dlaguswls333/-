@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Rainfall Monitoring System - Test</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .row{
+            display: flex;
+            justify-content: space-between;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+        }
+        
+        .location-btn {
+            background: linear-gradient(45deg, #2563eb, #3b82f6);
+            border: none;
+            color: white;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            box-shadow: 0 5px 15px rgba(37, 99, 235, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .location-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.4);
+        }
+
+        .weather-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .rainfall-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border-left: 5px solid #2563eb;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 120px;
+        }
+
+        /* 위험 경고창 스타일 */
+        .alert-danger-custom {
+            background: linear-gradient(45deg, #ff6b6b, #ff4757);
+            color: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            animation: pulse 2s infinite;
+            text-align: center;
+        }
+
+        .alert-warning-custom {
+            background: linear-gradient(45deg, #ffa726, #ff9800);
+            color: white;
+            border-radius: 15px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        /* 날씨 카드 텍스트 중앙 정렬 */
+        .weather-card h2, .weather-card h3, .weather-card h4, .weather-card h5, .weather-card h6 {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        /* 강수량 카드 개별 중앙 정렬 */
+        .rainfall-card h6, .rainfall-card h4 {
+            text-align: center;
+            margin: 0;
+        }
+
+        .rainfall-card h6 {
+            margin-bottom: 0.5rem;
+            color: #6c757d;
+        }
+
+        .rainfall-card h4 {
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        /* 현장 정보칸 스타일 */
+        .report-list, .flood-history-list, .sensor-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .report-item, .history-item, .sensor-item {
+            transition: all 0.3s ease;
+        }
+
+        .report-item:hover, .history-item:hover, .sensor-item:hover {
+            background-color: #f8f9fa;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* 푸터 스타일 */
+        .footer {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            color: white !important;
+            margin-top: 3rem;
+            border-top: none !important;
+            text-align: center;
+        }
+
+        .footer small {
+            color: rgba(255,255,255,0.9) !important;
+            line-height: 1.8;
+        }
+
+        .footer h6 {
+            color: #fff !important;
+            font-weight: bold !important;
+            font-size: 1.1rem !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="text-center py-4">
+            <h1 class="display-4 fw-bold text-primary">
+                <i class="fas fa-cloud-rain"></i> Global Rainfall Monitoring System
+            </h1>
+            <p class="lead text-muted">실시간 강수량 모니터링 시스템</p>
+        </header>
+
+        <!-- 위치 선택 버튼 -->
+        <div class="text-center mb-4">
+            <button class="btn btn-primary btn-lg location-btn" onclick="showLocationModal()">
+                <i class="fas fa-map-marker-alt"></i> 위치 선택
+            </button>
+            <button class="btn btn-secondary btn-lg" onclick="testFieldInfo()">
+                <i class="fas fa-info-circle"></i> 현장 정보 테스트
+            </button>
+            <div class="mt-3">
+                <div id="locationStatus" class="text-center p-2 rounded bg-light text-muted">
+                    <small><i class="fas fa-info-circle"></i> 위치를 선택하세요</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 위험 경고창 -->
+        <div id="dangerAlert" class="alert-danger-custom d-none">
+            <h4><i class="fas fa-exclamation-triangle"></i> 위험 경보</h4>
+            <p>시간당 30mm 이상의 폭우가 예상됩니다. 주의하세요!</p>
+            <button class="btn btn-light btn-sm" onclick="closeAlert('dangerAlert')">
+                <i class="fas fa-times"></i> 닫기
+            </button>
+        </div>
+
+        <!-- 비상사태 경고창 -->
+        <div id="emergencyAlert" class="alert-danger-custom d-none">
+            <h4><i class="fas fa-exclamation-triangle"></i> 비상사태</h4>
+            <p>시간당 40mm 이상의 폭우가 예상됩니다. 즉시 대피하세요!</p>
+            <button class="btn btn-warning btn-sm" onclick="callEmergency()">
+                <i class="fas fa-phone"></i> 119 전화
+            </button>
+            <button class="btn btn-light btn-sm" onclick="closeAlert('emergencyAlert')">
+                <i class="fas fa-times"></i> 닫기
+            </button>
+        </div>
+
+        <!-- 날씨 정보 표시 -->
+        <div class="weather-card" id="weatherDisplay" style="display: none;">
+            <div class="row">
+                <div class="col-md-8">
+                    <h2 id="currentLocation">위치를 선택하세요</h2>
+                    <div class="row mt-4">
+                        <div class="col-6">
+                            <h5>현재 기온</h5>
+                            <h3 id="currentTemp">--°C</h3>
+                        </div>
+                        <div class="col-6">
+                            <h5>현재 강수량</h5>
+                            <h3 id="currentRainfall">0.0mm</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div id="weatherIcon" style="font-size: 4rem;">
+                        <i class="fas fa-sun"></i>
+                    </div>
+                    <div id="currentStatus">맑음</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 강수량 정보 -->
+        <div class="row justify-content-center" id="rainfallDisplay" style="display: none;">
+            <div class="col-md-4 d-flex align-items-stretch">
+                <div class="rainfall-card w-100">
+                    <h6><i class="fas fa-clock"></i> 시간당 강수량</h6>
+                    <h4 id="hourlyRainfall">0.0mm</h4>
+                </div>
+            </div>
+            <div class="col-md-4 d-flex align-items-stretch">
+                <div class="rainfall-card w-100">
+                    <h6><i class="fas fa-cloud-rain"></i> 총 강수량</h6>
+                    <h4 id="totalRainfall">0.0mm</h4>
+                </div>
+            </div>
+            <div class="col-md-4 d-flex align-items-stretch">
+                <div class="rainfall-card w-100">
+                    <h6><i class="fas fa-exclamation-triangle"></i> 위험도</h6>
+                    <h4 id="riskLevel">안전</h4>
+                </div>
+            </div>
+        </div>
+
+        <!-- 현장 정보칸 -->
+        <div id="fieldInfoSection" class="mt-5" style="display: none;">
+            <div class="row">
+                <!-- 시민 제보 시스템 -->
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-camera"></i> 시민 제보</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <button class="btn btn-outline-primary btn-sm" onclick="showReportForm()">
+                                    <i class="fas fa-plus"></i> 제보하기
+                                </button>
+                            </div>
+                            <div id="citizenReports" class="report-list">
+                                <div class="text-muted">제보 데이터를 불러오는 중...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 과거 침수 이력 -->
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0"><i class="fas fa-history"></i> 침수 이력</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="floodHistory" class="flood-history-list">
+                                <div class="text-muted">침수 이력 데이터를 불러오는 중...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 하수도 수위 센서 -->
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fas fa-tint"></i> 하수도 수위</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="sewerSensors" class="sensor-list">
+                                <div class="text-muted">센서 데이터를 불러오는 중...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 비상사태 모달 -->
+    <div class="modal fade" id="emergencyModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-exclamation-triangle"></i> 비상사태 경보
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="mb-4">
+                        <i class="fas fa-exclamation-triangle" style="font-size: 4rem; color: #dc3545;"></i>
+                    </div>
+                    <h4 class="text-danger mb-3">즉시 대피하세요!</h4>
+                    <p class="mb-3">현재 위치에서 시간당 <strong>40mm</strong> 이상의 폭우가 예상됩니다.</p>
+                    <div class="alert alert-warning text-start">
+                        <strong>행동 지침:</strong>
+                        <ul class="mb-0">
+                            <li>높은 곳으로 대피하세요</li>
+                            <li>지하공간, 지하철역은 피하세요</li>
+                            <li>긴급 상황 시 <strong>119</strong>로 전화</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+                    <button type="button" class="btn btn-danger" onclick="callEmergency()">
+                        <i class="fas fa-phone"></i> 119 전화
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 위치 선택 모달 -->
+    <div class="modal fade" id="locationModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-map-marker-alt"></i> 위치 선택
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">국가</label>
+                        <select class="form-select" id="countrySelect" onchange="updateCities()">
+                            <option value="">국가 선택</option>
+                            <!-- GDP TOP 16위 국가 (2024 기준, 단위: 조 USD) -->
+                            <option value="United States">🇺🇸 미국</option>
+                            <option value="China">🇨🇳 중국</option>
+                            <option value="Japan">🇯🇵 일본</option>
+                            <option value="Germany">🇩🇪 독일</option>
+                            <option value="India">🇮🇳 인도</option>
+                            <option value="United Kingdom">🇬🇧 영국</option>
+                            <option value="France">🇫🇷 프랑스</option>
+                            <option value="Italy">🇮🇹 이탈리아</option>
+                            <option value="Canada">🇨🇦 캐나다</option>
+                            <option value="South Korea">🇰🇷 한국</option>
+                            <option value="Spain">🇪🇸 스페인</option>
+                            <option value="Australia">🇦🇺 호주</option>
+                            <option value="Mexico">🇲🇽 멕시코</option>
+                            <option value="Indonesia">🇮🇩 인도네시아</option>
+                            <option value="Netherlands">🇳🇱 네덜란드</option>
+                            <option value="Saudi Arabia">🇸🇦 사우디아라비아</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">도시</label>
+                        <select class="form-select" id="citySelect" disabled onchange="updateDistricts()">
+                            <option value="">도시 선택</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">행정구</label>
+                        <select class="form-select" id="districtSelect" disabled>
+                            <option value="">행정구 선택</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                    <button type="button" class="btn btn-primary" onclick="confirmLocation()">선택 완료</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 현재 선택된 위치 정보
+        let currentLocation = {
+            country: '',
+            city: '',
+            district: ''
+        };
+
+        // 도시 데이터 (행정구 포함)
+        const cityDistricts = {
+            'United States': {
+                '뉴욕': ['맨해튼', '브루클린', '퀸즈', '브롱크스', '스태튼아일랜드'],
+                '로스앤젤레스': ['할리우드', '다운타운', '산타모니카', '베버리힐스', '애너하임'],
+                '시카고': ['다운타운', '노스사이드', '사우스사이드', '웨스트사이드'],
+                '휴스턴': ['다운타운', '메디컬센터', '갤러리아', '스프링'],
+                '샌프란시스코': ['다운타운', '차이나타운', '피셔맨즈워프', '골든게이트']
+            },
+            'China': {
+                '베이징': ['동성구', '서성구', '조양구', '봉태구', '해전구'],
+                '상하이': ['황푸구', '쉬휘구', '징안구', '푸둔구', '홍커우구'],
+                '선전': ['푸톈구', '루후구', '남산구', '바오안구', '롱강구'],
+                '광저우': ['웨슝구', '리완구', '톈허구', '하이주구', '바이윈구'],
+                '항저우': ['상성구', '샹청구', '빈장구', '서호구', '장간구']
+            },
+            'Japan': {
+                '도쿄': ['신주쿠구', '시부야구', '미나토구', '치요다구', '다이토구'],
+                '오사카': ['기타구', '추오구', '나니와구', '덴노지구', '아베노구'],
+                '교토': ['나카교구', '히가시야마구', '카미교구', '시모교구', '사쿄구'],
+                '요코하마': ['나카구', '미나토구', '니시구', '카나가와구', '아오바구'],
+                '나고야': ['나카구', '히가시구', '니시구', '미나토구', '치쿠사구']
+            },
+            'Germany': {
+                '베를린': ['미테구', '찰로텐부르크-빌메르스도르프', '프리드리히샤인-크로이츠베르크', '프랑크푸르트', '쾰른'],
+                '뮌헨': ['미테구', '뤼델스도르프', '빌름스도르프', '포링', '하르베르크'],
+                '함부르크': ['米테구', '알토나구', '에임스뷔테구', '함부르크-노르트', '베를린'],
+                '프랑크푸르트': ['미테구', '상트구', '베히어트하임', '니더라트', '오베르라트'],
+                '슈투트가르트': ['미테구', '상트구', '프루딩하우젠', '바이링엔', '페어린겐']
+            },
+            'India': {
+                '뭄바이': ['사우스뭄바이', '뭄바이서부', '뭄바이중앙', '산크루즈', '안데히'],
+                '델리': ['사우스델리', '노스델리', '이스트델리', '웨스트델리', '센트럴델리'],
+                '방갈로르': ['사우스', '이스트', '노스', '웨스트', '센트럴'],
+                '첸나이': ['사우스', '노스', '이스트', '웨스트', '센트럴'],
+                '콜카타': ['사우스', '노스', '이스트', '웨스트', '센트럴']
+            },
+            'United Kingdom': {
+                '런던': ['웨스트민스터', '캠던', '이슬링턴', '해마스미스풀럼', '켄싱턴첼시'],
+                '맨체스터': ['맨체스터중앙', '살포드', '스톡포트', '올덤', '트라포드'],
+                '버밍엄': ['버밍엄중앙', '코벤트리', '솔리헐', '월설햄프턴', '서플런'],
+                '리버풀': ['리버풀중앙', '노스', '사우스', '이스트', '웨스트'],
+                '리즈': ['리즈중앙', '노스', '사우스', '이스트', '웨스트']
+            },
+            'France': {
+                '파리': ['1구', '2구', '3구', '4구', '5구', '6구', '7구', '8구', '9구', '10구'],
+                '리옹': ['리옹1구', '리옹2구', '리옹3구', '리옹4구', '리옹5구'],
+                '마르세유': ['마르세유1구', '마르세유2구', '마르세유3구', '마르세유4구', '마르세유5구'],
+                '툴루즈': ['툴루즈1구', '툴루즈2구', '툴루즈3구', '툴루즈4구', '툴루즈5구'],
+                '니스': ['니스1구', '니스2구', '니스3구', '니스4구', '니스5구']
+            },
+            'Italy': {
+                '로마': ['로마1구', '로마2구', '로마3구', '로마4구', '로마5구'],
+                '밀라노': ['밀라노1구', '밀라노2구', '밀라노3구', '밀라노4구', '밀라노5구'],
+                '나폴리': ['나폴리1구', '나폴리2구', '나폴리3구', '나폴리4구', '나폴리5구'],
+                '토리노': ['토리노1구', '토리노2구', '토리노3구', '토리노4구', '토리노5구'],
+                '피렌체': ['피렌체1구', '피렌체2구', '피렌체3구', '피렌체4구', '피렌체5구']
+            },
+            'Canada': {
+                '토론토': ['다운타운', '미드타운', '유니언스테이션', '핀치', '노스욕'],
+                '몬트리올': ['다운타운', '올드몬트리올', '몬트로열', '아웃리몬트', '웨스트마운트'],
+                '밴쿠버': ['다운타운', '스탠리파크', '그랜빌아일랜드', '요크', '키츠일랜노'],
+                '캘거리': ['다운타운', '벨트라인', '스턴더파크', '키치너', '시그널힐'],
+                '오타와': ['다운타운', '센털', '글레버', '켄타운', '웨스트보로']
+            },
+            'South Korea': {
+                '서울': ['강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구', '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구', '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중랑구'],
+                '부산': ['중구', '서구', '동구', '영도구', '부산진구', '동래구', '남구', '북구', '해운대구', '사하구', '금정구', '강서구', '연제구', '수영구', '사상구', '기장군'],
+                '인천': ['중구', '동구', '미추홀구', '연수구', '남동구', '부평구', '계양구', '서구', '강화군', '옹진군'],
+                '대구': ['중구', '동구', '서구', '남구', '북구', '수성구', '달서구', '달성군'],
+                '광주': ['동구', '남구', '서구', '북구', '광산구'],
+                '대전': ['동구', '중구', '서구', '유성구', '대덕구'],
+                '울산': ['중구', '남구', '동구', '북구', '울주군']
+            },
+            'Russia': {
+                '모스크바': ['중앙구', '노스구', '사우스구', '이스트구', '웨스트구'],
+                '상트페테르부르크': ['중앙구', '노스구', '사우스구', '이스트구', '웨스트구'],
+                '노보시비르스크': ['중앙구', '노스구', '사우스구', '이스트구', '웨스트구'],
+                '예카테린부르크': ['중앙구', '노스구', '사우스구', '이스트구', '웨스트구'],
+                '니즈니노브고로드': ['중앙구', '노스구', '사우스구', '이스트구', '웨스트구']
+            },
+            'Brazil': {
+                '상파울루': ['센트로', '노스', '사우스', '이스트', '웨스트'],
+                '리우데자네이루': ['센트로', '노스', '사우스', '이스트', '웨스트'],
+                '브라질리아': ['센트로', '노스', '사우스', '이스트', '웨스트'],
+                '살바도르': ['센트로', '노스', '사우스', '이스트', '웨스트'],
+                '포르투알레그리': ['센트로', '노스', '사우스', '이스트', '웨스트']
+            },
+            'Australia': {
+                '시드니': ['다운타운', '노스', '사우스', '이스트', '웨스트'],
+                '멜버른': ['다운타운', '노스', '사우스', '이스트', '웨스트'],
+                '브리즈번': ['다운타운', '노스', '사우스', '이스트', '웨스트'],
+                '퍼스': ['다운타운', '노스', '사우스', '이스트', '웨스트'],
+                '애들레이드': ['다운타운', '노스', '사우스', '이스트', '웨스트']
+            },
+            'Spain': {
+                '마드리드': ['마드리드중앙', '살라망카', '샴베리', '라티나', '카라반첼'],
+                '바르셀로나': ['바르셀로나중앙', '그라시아', '사그라다파밀리아', '바르셀로네타', '몬주익'],
+                '발렌시아': ['발렌시아중앙', '엘카르면', '캄파나르', '리바스', '피카냐'],
+                '세비야': ['세비야중앙', '니르바나', '트리아나', '마카레나', '산파블로'],
+                '사라고사': ['사라고사중앙', '델리시아스', '루이스뷔에스타', '라알모사다', '몬테로토']
+            },
+            'Mexico': {
+                '멕시코시티': ['멕시코시티중앙', '쿠우헤목', '미구엘히달고', '베니토후아레스', '과우테모크'],
+                '과달라하라': ['과달라하라중앙', '사포판', '토날라', '엘살또', '투스판'],
+                '몬테레이': ['몬테레이중앙', '산페드로', '산니콜라스', '아포다카', '과달루페'],
+                '푸에블라': ['푸에블라중앙', '산페드로추루라', '산안드레스추루라', '히우드아구아', '아메코메카'],
+                '티후아나': ['티후아나중앙', '센트로', '세로코로라도', '오테이', '플라야스데티후아나']
+            },
+            'Indonesia': {
+                '자카르타': ['자카르타중앙', '노스자카르타', '사우스자카르타', '이스트자카르타', '웨스트자카르타'],
+                '수라바야': ['수라바야중앙', '노스수라바야', '사우스수라바야', '이스트수라바야', '웨스트수라바야'],
+                '반둥': ['반둥중앙', '노스반둥', '사우스반둥', '이스트반둥', '웨스트반둥'],
+                '메단': ['메단중앙', '노스메단', '사우스메단', '이스트메단', '웨스트메단'],
+                '마카바': ['마카바중앙', '노스마카바', '사우스마카바', '이스트마카바', '웨스트마카바']
+            }
+            ,
+            'Saudi Arabia': {
+                '리야드': ['알 말라즈', '알 우로바', '알 마르카', '알 우이야', '알 하이라'],
+                '제다': ['알 발라드', '알 하말', '알 라와', '알 칸디라', '알 샤티'],
+                '메카': ['알 하라', '알 마브다', '알 사파', '알 와지르', '알 쿠쿠밋'],
+                '메디나': ['알 하라', '알 마브다', '알 사파', '알 와지르', '알 쿠쿠밋'],
+                '다만': ['알 하라', '알 마브다', '알 사파', '알 와지르', '알 쿠쿠밋']
+            }
+        }
+        // 위치 선택 모달 표시
+        function showLocationModal() {
+            try {
+                const modalElement = document.getElementById('locationModal');
+                if (modalElement) {
+                    const modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                } else {
+                    console.error('위치 선택 모달을 찾을 수 없습니다.');
+                }
+            } catch (error) {
+                console.error('모달 표시 중 오류:', error);
+            }
+        }
+
+        // 도시 업데이트
+        function updateCities() {
+            const country = document.getElementById('countrySelect').value;
+            const citySelect = document.getElementById('citySelect');
+            const districtSelect = document.getElementById('districtSelect');
+            
+            citySelect.innerHTML = '<option value="">도시 선택</option>';
+            districtSelect.innerHTML = '<option value="">행정구 선택</option>';
+            districtSelect.disabled = true;
+            
+            if (country) {
+                citySelect.disabled = false;
+                const cities = Object.keys(cityDistricts[country]);
+                cities.forEach(city => {
+                    const option = document.createElement('option');
+                    option.value = city;
+                    option.textContent = city;
+                    citySelect.appendChild(option);
+                });
+            } else {
+                citySelect.disabled = true;
+            }
+        }
+
+        // 행정구 업데이트 (단순화된 버전)
+        function updateDistricts() {
+            const country = document.getElementById('countrySelect').value;
+            const city = document.getElementById('citySelect').value;
+            const districtSelect = document.getElementById('districtSelect');
+            
+            districtSelect.innerHTML = '<option value="">행정구 선택</option>';
+            
+            if (city) {
+                districtSelect.disabled = false;
+                const districts = cityDistricts[country][city];
+                districts.forEach(district => {
+                    const option = document.createElement('option');
+                    option.value = district;
+                    option.textContent = district;
+                    districtSelect.appendChild(option);
+                });
+            } else {
+                districtSelect.disabled = true;
+            }
+        }
+
+        // 위치 선택 확인
+        function confirmLocation() {
+            const country = document.getElementById('countrySelect').value;
+            const city = document.getElementById('citySelect').value;
+            const district = document.getElementById('districtSelect').value;
+            
+            if (!country) {
+                alert('국가를 선택해주세요.');
+                return;
+            }
+            
+            if (!city) {
+                alert('도시를 선택해주세요.');
+                return;
+            }
+            
+            // 행정구는 선택사항이므로 체크하지 않음
+            
+            // 모달 닫기
+            const modal = bootstrap.Modal.getInstance(document.getElementById('locationModal'));
+            modal.hide();
+            
+            // 위치 정보 표시 (행정구 포함)
+            let location = `${city}`;
+            if (district) {
+                location += ` ${district}`;
+            }
+            
+            // 국가명 한글로 표시
+            const countryNames = {
+                'United States': '미국',
+                'China': '중국', 
+                'Japan': '일본',
+                'Germany': '독일',
+                'India': '인도',
+                'United Kingdom': '영국',
+                'France': '프랑스',
+                'Italy': '이탈리아',
+                'Canada': '캐나다',
+                'South Korea': '한국',
+                'Russia': '러시아',
+                'Brazil': '브라질',
+                'Australia': '호주',
+                'Spain': '스페인',
+                'Mexico': '멕시코',
+                'Indonesia': '인도네시아'
+            };
+            
+            location += `, ${countryNames[country]}`;
+            
+            document.getElementById('locationStatus').innerHTML = `<i class="fas fa-map-marker-alt"></i> <strong>${location}</strong>`;
+            document.getElementById('locationStatus').className = 'text-center p-2 rounded bg-success text-white';
+            
+            // 날씨 정보 표시
+            showWeatherInfo(city, country, district);
+            
+            // 테스트: 강수량 정보 바로 표시
+            document.getElementById('rainfallDisplay').style.display = 'flex';
+        }
+
+        // 날씨 정보 표시
+        function showWeatherInfo(city, country, district = null) {
+            // 모의 날씨 데이터
+            const temp = Math.floor(Math.random() * 15) + 15;
+            const rainfall = Math.random() * 50;
+            
+            // 위치 표시 (행정구 포함)
+            let location = `${city}`;
+            if (district) {
+                location += ` ${district}`;
+            }
+            
+            document.getElementById('currentLocation').textContent = location;
+            
+            // 기온 표시
+            document.getElementById('currentTemp').textContent = `${temp}°C`;
+            
+            // 강수량 표시
+            document.getElementById('currentRainfall').textContent = `${rainfall.toFixed(1)}mm`;
+            document.getElementById('hourlyRainfall').textContent = `${(rainfall * 0.3).toFixed(1)}mm`;
+            document.getElementById('totalRainfall').textContent = `${rainfall.toFixed(1)}mm`;
+            
+            // 위험도 표시
+            let riskLevel = '안전';
+            let riskClass = 'text-success';
+            if (rainfall > 30) {
+                riskLevel = '위험';
+                riskClass = 'text-danger';
+            } else if (rainfall > 15) {
+                riskLevel = '주의';
+                riskClass = 'text-warning';
+            }
+            document.getElementById('riskLevel').innerHTML = `<span class="${riskClass}">${riskLevel}</span>`;
+            
+            // 위험 경고창 표시
+            checkRiskLevel(rainfall);
+            
+            // 날씨 정보 영역 표시
+            document.getElementById('weatherDisplay').style.display = 'block';
+            document.getElementById('rainfallDisplay').style.display = 'flex';
+            
+            // 현장 정보칸 표시 및 데이터 로드
+            document.getElementById('fieldInfoSection').style.display = 'block';
+            testFieldInfo(); // 간단한 테스트 데이터 사용
+        }
+
+        // 현장 데이터 로드
+        function loadFieldData(city, country, district = null) {
+            try {
+                // 시민 제보 데이터 로드
+                loadCitizenReports(city, country, district);
+                
+                // 침수 이력 데이터 로드
+                loadFloodHistory(city, country, district);
+                
+                // 하수도 센서 데이터 로드
+                loadSewerSensors(city, country, district);
+            } catch (error) {
+                console.error('현장 데이터 로드 중 오류:', error);
+            }
+        }
+
+        // 시민 제보 데이터 로드
+        async function loadCitizenReports(city, country, district = null) {
+            try {
+                let url = 'tables/field_reports?';
+                const params = new URLSearchParams();
+                if (country) params.append('country', country);
+                if (city) params.append('city', city);
+                if (district) params.append('district', district);
+                
+                const response = await fetch(url + params.toString());
+                const data = await response.json();
+                
+                const reportsContainer = document.getElementById('citizenReports');
+                
+                if (data.data && data.data.length > 0) {
+                    let html = '';
+                    data.data.slice(0, 5).forEach(report => {
+                        const statusColor = {
+                            'pending': 'warning',
+                            'verified': 'success',
+                            'resolved': 'primary',
+                            'false_alarm': 'secondary'
+                        }[report.status] || 'warning';
+                        
+                        const incidentIcon = {
+                            'flooding': '<i class="fas fa-water text-danger"></i>',
+                            'road_submerged': '<i class="fas fa-road text-warning"></i>',
+                            'building_flooded': '<i class="fas fa-building text-danger"></i>',
+                            'sewer_overflow': '<i class="fas fa-tint text-info"></i>',
+                            'landslide': '<i class="fas fa-mountain text-dark"></i>',
+                            'other': '<i class="fas fa-exclamation-circle text-muted"></i>'
+                        }[report.incident_type] || '<i class="fas fa-exclamation-circle text-muted"></i>';
+                        
+                        html += `
+                            <div class="report-item mb-2 p-2 border rounded">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        ${incidentIcon} <strong>${report.incident_type || '기타'}</strong>
+                                    </div>
+                                    <span class="badge bg-${statusColor}">${report.status || 'pending'}</span>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">${report.description || '설명 없음'}</small>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock"></i> ${new Date(report.created_at).toLocaleString('ko-KR')}
+                                    </small>
+                                </div>
+                                ${report.photo_url ? '<i class="fas fa-camera text-primary"></i>' : ''}
+                                ${report.video_url ? '<i class="fas fa-video text-success"></i>' : ''}
+                            </div>
+                        `;
+                    });
+                    
+                    if (data.data.length > 5) {
+                        html += `<div class="text-center mt-2">
+                            <small class="text-muted">외 ${data.data.length - 5}개 제보</small>
+                        </div>`;
+                    }
+                    
+                    reportsContainer.innerHTML = html;
+                } else {
+                    reportsContainer.innerHTML = '<div class="text-muted">제보된 정보가 없습니다.</div>';
+                }
+            } catch (error) {
+                console.error('시민 제보 데이터 로드 오류:', error);
+                document.getElementById('citizenReports').innerHTML = '<div class="text-danger">제보 데이터를 불러오는 중 오류가 발생했습니다.</div>';
+            }
+        }
+
+        // 침수 이력 데이터 로드
+        async function loadFloodHistory(city, country, district = null) {
+            try {
+                let url = 'tables/flood_history?';
+                const params = new URLSearchParams();
+                if (country) params.append('country', country);
+                if (city) params.append('city', city);
+                if (district) params.append('district', district);
+                
+                const response = await fetch(url + params.toString());
+                const data = await response.json();
+                
+                const historyContainer = document.getElementById('floodHistory');
+                
+                if (data.data && data.data.length > 0) {
+                    let html = '';
+                    data.data.slice(0, 5).forEach(history => {
+                        const riskColor = {
+                            'low': 'success',
+                            'medium': 'warning',
+                            'high': 'danger',
+                            'critical': 'dark'
+                        }[history.risk_level] || 'warning';
+                        
+                        html += `
+                            <div class="history-item mb-2 p-2 border rounded">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <i class="fas fa-calendar-alt text-muted"></i>
+                                        <strong>${history.flood_date || '날짜 없음'}</strong>
+                                    </div>
+                                    <span class="badge bg-${riskColor}">${history.risk_level || 'medium'}</span>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        깊이: ${history.flood_depth || 0}m, 
+                                        지속: ${history.duration || 0}시간
+                                    </small>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">${history.description || '설명 없음'}</small>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    if (data.data.length > 5) {
+                        html += `<div class="text-center mt-2">
+                            <small class="text-muted">외 ${data.data.length - 5}개 이력</small>
+                        </div>`;
+                    }
+                    
+                    historyContainer.innerHTML = html;
+                } else {
+                    historyContainer.innerHTML = '<div class="text-muted">침수 이력이 없습니다.</div>';
+                }
+            } catch (error) {
+                console.error('침수 이력 데이터 로드 오류:', error);
+                document.getElementById('floodHistory').innerHTML = '<div class="text-danger">침수 이력 데이터를 불러오는 중 오류가 발생했습니다.</div>';
+            }
+        }
+
+        // 하수도 센서 데이터 로드
+        async function loadSewerSensors(city, country, district = null) {
+            try {
+                let url = 'tables/sewer_sensors?';
+                const params = new URLSearchParams();
+                if (country) params.append('country', country);
+                if (city) params.append('city', city);
+                if (district) params.append('district', district);
+                
+                const response = await fetch(url + params.toString());
+                const data = await response.json();
+                
+                const sensorContainer = document.getElementById('sewerSensors');
+                
+                if (data.data && data.data.length > 0) {
+                    let html = '';
+                    data.data.slice(0, 5).forEach(sensor => {
+                        const statusColor = {
+                            'normal': 'success',
+                            'warning': 'warning',
+                            'danger': 'danger',
+                            'critical': 'dark'
+                        }[sensor.status] || 'warning';
+                        
+                        const batteryIcon = sensor.battery_level > 50 ? 'fa-battery-full text-success' :
+                                          sensor.battery_level > 20 ? 'fa-battery-half text-warning' :
+                                          'fa-battery-empty text-danger';
+                        
+                        html += `
+                            <div class="sensor-item mb-2 p-2 border rounded">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <i class="fas fa-tachometer-alt text-primary"></i>
+                                        <strong>${sensor.sensor_id || '센서'}</strong>
+                                    </div>
+                                    <span class="badge bg-${statusColor}">${sensor.status || 'normal'}</span>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        수위: ${sensor.current_level || 0}cm
+                                        ${sensor.flow_rate ? `, 유량: ${sensor.flow_rate}L/min` : ''}
+                                    </small>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <i class="fas ${batteryIcon}"></i> ${sensor.battery_level || 0}%
+                                        ${sensor.rainfall_intensity ? `, 강수: ${sensor.rainfall_intensity}mm/h` : ''}
+                                    </small>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    if (data.data.length > 5) {
+                        html += `<div class="text-center mt-2">
+                            <small class="text-muted">외 ${data.data.length - 5}개 센서</small>
+                        </div>`;
+                    }
+                    
+                    sensorContainer.innerHTML = html;
+                } else {
+                    sensorContainer.innerHTML = '<div class="text-muted">센서 데이터가 없습니다.</div>';
+                }
+            } catch (error) {
+                console.error('하수도 센서 데이터 로드 오류:', error);
+                document.getElementById('sewerSensors').innerHTML = '<div class="text-danger">센서 데이터를 불러오는 중 오류가 발생했습니다.</div>';
+            }
+        }
+
+        // 제보 폼 표시
+        function showReportForm() {
+            alert('제보 기능은 추후 구현될 예정입니다.');
+        }
+
+        // 현장 정보 테스트 (간단한 버전)
+        function testFieldInfo() {
+            // 현장 정보칸 표시
+            document.getElementById('fieldInfoSection').style.display = 'block';
+            
+            // 시민 제보 테스트 데이터
+            document.getElementById('citizenReports').innerHTML = `
+                <div class="report-item mb-2 p-2 border rounded">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="fas fa-water text-danger"></i>
+                            <strong>도로 침수</strong>
+                        </div>
+                        <span class="badge bg-warning">확인중</span>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">강남대로 교차로에 물이 차 있습니다.</small>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            <i class="fas fa-clock"></i> ${new Date().toLocaleString('ko-KR')}
+                        </small>
+                    </div>
+                    <i class="fas fa-camera text-primary"></i>
+                </div>
+                <div class="report-item mb-2 p-2 border rounded">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="fas fa-building text-danger"></i>
+                            <strong>건물 침수</strong>
+                        </div>
+                        <span class="badge bg-success">확인됨</span>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">지하주차장 침수 신고</small>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            <i class="fas fa-clock"></i> ${new Date(Date.now() - 3600000).toLocaleString('ko-KR')}
+                        </small>
+                    </div>
+                    <i class="fas fa-video text-success"></i>
+                </div>
+            `;
+            
+            // 침수 이력 테스트 데이터
+            document.getElementById('floodHistory').innerHTML = `
+                <div class="history-item mb-2 p-2 border rounded">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="fas fa-calendar-alt text-muted"></i>
+                            <strong>2024-01-15</strong>
+                        </div>
+                        <span class="badge bg-danger">높음</span>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            깊이: 0.8m, 지속: 3시간
+                        </small>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">집중호우로 인한 대규모 침수</small>
+                    </div>
+                </div>
+                <div class="history-item mb-2 p-2 border rounded">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="fas fa-calendar-alt text-muted"></i>
+                            <strong>2023-12-20</strong>
+                        </div>
+                        <span class="badge bg-warning">보통</span>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            깊이: 0.3m, 지속: 1.5시간
+                        </small>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">하수도 역류로 인한 부분 침수</small>
+                    </div>
+                </div>
+            `;
+            
+            // 센서 데이터 테스트 데이터
+            document.getElementById('sewerSensors').innerHTML = `
+                <div class="sensor-item mb-2 p-2 border rounded">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="fas fa-tachometer-alt text-primary"></i>
+                            <strong>센서-001</strong>
+                        </div>
+                        <span class="badge bg-success">정상</span>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            수위: 45cm, 유량: 85L/min
+                        </small>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            <i class="fas fa-battery-full text-success"></i> 78%
+                            , 강수: 12mm/h
+                        </small>
+                    </div>
+                </div>
+                <div class="sensor-item mb-2 p-2 border rounded">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="fas fa-tachometer-alt text-primary"></i>
+                            <strong>센서-002</strong>
+                        </div>
+                        <span class="badge bg-warning">주의</span>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            수위: 85cm, 유량: 120L/min
+                        </small>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            <i class="fas fa-battery-half text-warning"></i> 65%
+                            , 강수: 25mm/h
+                        </small>
+                    </div>
+                </div>
+                <div class="sensor-item mb-2 p-2 border rounded">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="fas fa-tachometer-alt text-primary"></i>
+                            <strong>센서-003</strong>
+                        </div>
+                        <span class="badge bg-danger">위험</span>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            수위: 95cm, 유량: 180L/min
+                        </small>
+                    </div>
+                    <div class="mt-1">
+                        <small class="text-muted">
+                            <i class="fas fa-battery-empty text-danger"></i> 45%
+                            , 강수: 35mm/h
+                        </small>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 위험도 체크
+        function checkRiskLevel(rainfall) {
+            const dangerAlert = document.getElementById('dangerAlert');
+            const emergencyAlert = document.getElementById('emergencyAlert');
+            
+            // 위험 경보 (30mm 이상)
+            if (rainfall >= 30 && rainfall < 40) {
+                dangerAlert.classList.remove('d-none');
+                emergencyAlert.classList.add('d-none');
+            }
+            // 비상사태 (40mm 이상)
+            else if (rainfall >= 40) {
+                emergencyAlert.classList.remove('d-none');
+                dangerAlert.classList.add('d-none');
+                
+                // 비상 모달 표시
+                const modal = new bootstrap.Modal(document.getElementById('emergencyModal'));
+                modal.show();
+            }
+            // 안전 (30mm 미만)
+            else {
+                dangerAlert.classList.add('d-none');
+                emergencyAlert.classList.add('d-none');
+            }
+        }
+
+        // 경고창 닫기
+        function closeAlert(alertId) {
+            document.getElementById(alertId).classList.add('d-none');
+        }
+
+        // 긴급 전화
+        function callEmergency() {
+            if (confirm('정말로 119로 긴급 전화를 거시겠습니까?')) {
+                window.open('tel:119', '_self');
+            }
+        }
+    </script>
+
+    <footer class="footer mt-5 py-4 bg-light border-top">
+        <div style="text-align: center; max-width: 1200px; margin: 0 auto; padding: 0 15px;">
+            <h6 style="color: #fff; font-weight: bold; font-size: 1.1rem; margin-bottom: 1rem;">
+                <i class="fas fa-database"></i> 연결 데이터 소스
+            </h6>
+            <small style="color: rgba(255,255,255,0.9); line-height: 1.8;">
+                <div><i class="fas fa-cloud-sun"></i> OpenWeatherMap API</div>
+                <div><i class="fas fa-map-marked-alt"></i> 공공데이터포털 행정구역</div>
+                <div><i class="fas fa-shield-alt"></i> 국민재난안전포털</div>
+                <div><i class="fas fa-tint"></i> 환경부 수질/수위 데이터</div>
+            </small>
+        </div>
+    </footer>
+
+    
+    
+
+
+    
+    
+
+
+    
+    <!-- 웹크롤링 데이터 섹션 (자동 생성됨 - 2026-01-21 10:47:33) -->
+    <div class="container mt-5">
+        <div class="row">
+            <!-- 실시간 뉴스 -->
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-newspaper"></i> 실시간 뉴스
+                        </h5>
+                        <small>마지막 업데이트: 2026-01-21 10:47</small>
+                    </div>
+                    <div class="card-body">
+                        <div class="news-list">
+
+                            <div class="news-item mb-2 p-2 border-bottom">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <a href="https://www.bbc.com/news/articles/cx2lej7d52po?at_medium=RSS&at_campaign=rss" class="text-decoration-none" target="_blank">
+                                            <strong class="text-primary">Lyse Doucet: Trump is shaking the world order more than any president since WW2</strong>
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock"></i> Tue, 20 Jan 2026 20:18:43 GMT
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="news-item mb-2 p-2 border-bottom">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <a href="https://www.bbc.com/news/articles/c1m78xl0gmpo?at_medium=RSS&at_campaign=rss" class="text-decoration-none" target="_blank">
+                                            <strong class="text-primary">Driver killed in Spain train crash days after high-speed collision</strong>
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock"></i> Wed, 21 Jan 2026 00:37:40 GMT
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="news-item mb-2 p-2 border-bottom">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <a href="https://www.bbc.com/news/articles/c0mkp021rvro?at_medium=RSS&at_campaign=rss" class="text-decoration-none" target="_blank">
+                                            <strong class="text-primary">UK defends Chagos deal after Trump calls it 'act of great stupidity'</strong>
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock"></i> Tue, 20 Jan 2026 20:33:02 GMT
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="news-item mb-2 p-2 border-bottom">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <a href="https://www.bbc.com/news/articles/c3ve1r2674zo?at_medium=RSS&at_campaign=rss" class="text-decoration-none" target="_blank">
+                                            <strong class="text-primary">Beckham vs Peltz Beckham: Could Brooklyn torpedo the family brand?</strong>
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock"></i> Tue, 20 Jan 2026 22:05:28 GMT
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="news-item mb-2 p-2 border-bottom">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <a href="https://www.bbc.com/news/articles/ckgj7me00p0o?at_medium=RSS&at_campaign=rss" class="text-decoration-none" target="_blank">
+                                            <strong class="text-primary">UK households to get £15bn for solar and green tech to lower energy bills</strong>
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock"></i> Tue, 20 Jan 2026 22:32:47 GMT
+                                    </small>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 실시간 기상 정보 -->
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-cloud-sun"></i> 실시간 기상 정보
+                        </h5>
+                        <small>마지막 업데이트: 2026-01-21 10:47</small>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-6 mb-3">
+                                <div class="weather-info-item">
+                                    <i class="fas fa-thermometer-half text-danger" style="font-size: 2rem;"></i>
+                                    <h4 class="mt-2 mb-0">22°C</h4>
+                                    <small class="text-muted">기온</small>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="weather-info-item">
+                                    <i class="fas fa-tint text-primary" style="font-size: 2rem;"></i>
+                                    <h4 class="mt-2 mb-0">65%</h4>
+                                    <small class="text-muted">습도</small>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="weather-info-item">
+                                    <i class="fas fa-cloud-rain text-info" style="font-size: 2rem;"></i>
+                                    <h4 class="mt-2 mb-0">5.2mm</h4>
+                                    <small class="text-muted">강수량</small>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="weather-info-item">
+                                    <i class="fas fa-wind text-secondary" style="font-size: 2rem;"></i>
+                                    <h4 class="mt-2 mb-0">북서풍 3m/s</h4>
+                                    <small class="text-muted">바람</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 웹크롤링 데이터 섹션 끝 -->
+
+</body>
+</html>

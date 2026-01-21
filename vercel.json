@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "name": "global-rainfall-monitoring",
+  "builds": [
+    {
+      "src": "index.html",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "/$1"
+    }
+  ],
+  "functions": {
+    "index.html": {
+      "includeFiles": "**"
+    }
+  }
+}
